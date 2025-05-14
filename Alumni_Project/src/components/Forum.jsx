@@ -3,18 +3,39 @@ import React, { useEffect, useState } from 'react'
 import { FaComments, FaEllipsisV, FaPlus, FaSearch } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
-import ManageForum from '../admin/save/ManageForum';
+import ManageForum from '../admin/save/ManageForum'; 
+import { toast, ToastContainer } from 'react-toastify';
 import { baseUrl } from '../utils/globalurl';
 
 
 
 const Forum = () => {
-    const { isLoggedIn, isAdmin,isStudent } = useAuth();
+    const { isLoggedIn, isAdmin,isStudent, isAlumnus } = useAuth();
     const [forum, setForum] = useState([]);
     const [filteredForum, setFilteredForum] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const navigate = useNavigate();
-    const [handleAdd, setHandleAdd] = useState(false);
+    const [handleAdd, setHandleAdd] = useState(false); 
+     const [isVerifiedAlumni, setIsVerifiedAlumni] = useState(false);   
+      const currentUserId = localStorage.getItem("user_id"); 
+
+
+     useEffect(() => {
+             if (isAlumnus && currentUserId) {
+                 axios.get(`${baseUrl}auth/check-alumni-verified/${currentUserId}`)
+                     .then(res =>
+                         {  
+                             setIsVerifiedAlumni(res.data); 
+               //  console.log("user is", res.data);
+                         
+             })
+                     .catch(err => {
+                         console.error("Verification check failed:", err);
+                         setIsVerifiedAlumni(false);
+                     }); 
+                    
+             }
+         }, [isAlumnus, currentUserId]);
 
     useEffect(() => {
         axios.get(`${baseUrl}auth/forums`)
@@ -44,7 +65,19 @@ const Forum = () => {
             topic.description.toLowerCase().includes(searchQuery.toLowerCase())
         );
         setFilteredForum(filteredTopics);
-    }, [searchQuery, forum]);
+    }, [searchQuery, forum]);  
+
+
+     if (isAlumnus && (isVerifiedAlumni === false)) {
+            return (
+                <>
+                    <ToastContainer />
+                    <div className="container py-5 text-center">
+                        <h4>You are not verified to view or add the forum topic.</h4>
+                    </div>
+                </>
+            );
+        }else{
 
 
     return (
@@ -161,7 +194,8 @@ const Forum = () => {
                         <br />
                     </div></>)}
         </>
-    )
+    ) 
+}
 }
 
 export default Forum

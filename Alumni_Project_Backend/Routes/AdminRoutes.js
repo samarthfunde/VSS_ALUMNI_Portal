@@ -268,6 +268,34 @@ router.post("/logout", (req, res) => {
     res.clearCookie('token');
     res.status(200).json({ message: 'Logout Success' });
 });
+ 
+
+// Route: auth/check-verification/:userId
+router.get('/check-alumni-verified/:userId', async (req, res) => {
+  const { userId } = req.params;
+
+  try {
+    const result = await queryAsync(
+      `SELECT ab.status 
+       FROM users u 
+       JOIN alumnus_bio ab ON u.alumnus_id = ab.id 
+       WHERE u.id = ?`, 
+      [userId]
+    );
+
+    if (!result.length) {
+      return res.status(200).json(false);  // Return false if user or alumnus profile not found
+    }
+
+    const isVerified = result[0].status === 1;
+    res.status(200).json(isVerified); // Respond with only true or false
+  } catch (err) {
+    console.error('Error checking verification:', err);
+    res.status(500).json(false);  // On error, respond with false
+  }
+});
+
+
 
 router.get("/counts", (req, res) => {
     const sql = `
@@ -1028,15 +1056,19 @@ router.post('/connection/send', (req, res) => {
     cr.status,
     u.name AS sender_name,
     u.email AS sender_email,
-    u.alumnus_id,
+    u.alumnus_id, 
+    u.avatar AS useravatar,
     a.batch, 
-    a.avatar,
+    a.avatar, 
+    c1.course AS usercourse,
     c.course AS course
 FROM connections cr
 JOIN users u ON cr.sender_id = u.id
-LEFT JOIN alumnus_bio a ON u.alumnus_id = a.id 
+LEFT JOIN alumnus_bio a ON u.alumnus_id = a.id
 LEFT JOIN Courses c ON c.id = a.course_id
-WHERE cr.receiver_id = ? AND cr.status = 'pending';
+LEFT JOIN Courses c1 ON c1.id = u.course_id
+WHERE cr.receiver_id = '52' AND cr.status = 'pending';
+
 `
     ;
   
@@ -1081,9 +1113,14 @@ router.post('/connection/respond', (req, res) => {
   
     const query = `
       SELECT 
-        u.id AS user_id,
+        u.id AS user_id, 
+        ab.id as alumnus_id,
         u.name AS user_name,
-        u.email,
+        u.email,  
+        u.batch as userbatch, 
+        u.hostel_name as hostel, 
+       c2.course as usercourse,
+        u.avatar as useravatar,
         ab.batch,
         c.course, 
         ab.connected_to, 
@@ -1093,7 +1130,8 @@ router.post('/connection/respond', (req, res) => {
         (u.id = con.sender_id AND con.receiver_id = ?) OR 
         (u.id = con.receiver_id AND con.sender_id = ?)
       LEFT JOIN alumnus_bio ab ON u.alumnus_id = ab.id AND u.alumnus_id != 0
-      LEFT JOIN courses c ON ab.course_id = c.id
+      LEFT JOIN courses c ON ab.course_id = c.id 
+      LEFT JOIN courses c2 on u.course_id=c2.id
       WHERE con.status = 'accepted'
         AND (con.sender_id = ? OR con.receiver_id = ?)
     `;

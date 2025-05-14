@@ -17,7 +17,27 @@ const AlumniList = () => {
     const [selectedAlumni, setSelectedAlumni] = useState(null);
     const [connectionStatuses, setConnectionStatuses] = useState({});
     const { isAdmin, isAlumnus, isStudent } = useAuth();
-    const currentUserId = localStorage.getItem("user_id");
+    const currentUserId = localStorage.getItem("user_id"); 
+    const [isVerifiedAlumni, setIsVerifiedAlumni] = useState(false); 
+
+
+    useEffect(() => {
+        if (isAlumnus && currentUserId) {
+            axios.get(`${baseUrl}auth/check-alumni-verified/${currentUserId}`)
+                .then(res =>
+                    {  
+                        setIsVerifiedAlumni(res.data); 
+               // console.log("user is", res.data);
+                    
+        })
+                .catch(err => {
+                    console.error("Verification check failed:", err);
+                    setIsVerifiedAlumni(false);
+                }); 
+               
+        }
+    }, [isAlumnus, currentUserId]);
+
 
     // Fetch the alumni list
     useEffect(() => {
@@ -145,6 +165,16 @@ const AlumniList = () => {
             );
         }
     };
+      if (isAlumnus && (isVerifiedAlumni === false)) {
+        return (
+            <>
+                <ToastContainer />
+                <div className="container py-5 text-center">
+                    <h4>You are not verified to view the alumni list.</h4>
+                </div>
+            </>
+        );
+    }else{
 
     return (
         <>
@@ -339,7 +369,8 @@ const AlumniList = () => {
                 </div>
             )}
         </>
-    );
+    ); 
+}
 };
 
 export default AlumniList;

@@ -8,7 +8,7 @@ import { useTheme } from '../ThemeContext';
 import axios from 'axios';
 import { Fade as Hamburger } from 'hamburger-react'
 import { baseUrl } from '../utils/globalurl';
-import MyNetwork from './MyNetwork';
+import mynetwork from './MyNetwork';
 
 const Header = () => {
 
@@ -79,7 +79,7 @@ const Header = () => {
                             <li className="nav-item"><Link onClick={toggleMenu} className={`nav-link js-scroll-trigger ${isActive("/jobs")}`} to="/jobs">Jobs</Link></li>
                             <li className="nav-item"><Link onClick={toggleMenu} className={`nav-link js-scroll-trigger ${isActive("/forums")}`} to="/forums">Forums</Link></li>
                             <li className="nav-item"><Link onClick={toggleMenu} className={`nav-link js-scroll-trigger ${isActive("/about")}`} to="/about">About</Link></li>
-                             <li className="nav-item"><Link onClick={toggleMenu} className={`nav-link js-scroll-trigger ${isActive("/my network")}`} to="/my network">My Network</Link></li> 
+                             <li className="nav-item"><Link onClick={toggleMenu} className={`nav-link js-scroll-trigger ${isActive("/mynetwork")}`} to="/mynetwork">My Network</Link></li> 
                             {/* <li className="nav-item">
   <a
     href="https://mvmsamiti.org/donation/"

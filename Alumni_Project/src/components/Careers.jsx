@@ -5,17 +5,37 @@ import ViewJobs from '../admin/view/ViewJobs';
 // import { useNavigate } from 'react-router-dom';
 import ManageJobs from '../admin/save/ManageJobs';
 import { useAuth } from '../AuthContext';
-import { baseUrl } from '../utils/globalurl';
+import { baseUrl } from '../utils/globalurl';  
+import { toast, ToastContainer } from 'react-toastify';
+
 
 
 const Careers = () => {
-    const { isLoggedIn, isAdmin,isStudent } = useAuth();
+    const { isLoggedIn, isAdmin,isStudent,isAlumnus } = useAuth();
     const [filteredJob, setFilteredJob] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [jobs, setJobs] = useState([]);
     const [selectedJob, setSelectedJob] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [handleAdd, setHandleAdd] = useState(false);
+    const [handleAdd, setHandleAdd] = useState(false); 
+    const [isVerifiedAlumni, setIsVerifiedAlumni] = useState(false);   
+    const currentUserId = localStorage.getItem("user_id"); 
+    useEffect(() => {
+        if (isAlumnus && currentUserId) {
+            axios.get(`${baseUrl}auth/check-alumni-verified/${currentUserId}`)
+                .then(res =>
+                    {  
+                        setIsVerifiedAlumni(res.data); 
+              // console.log("user is", res.data);
+                    
+        })
+                .catch(err => {
+                    console.error("Verification check failed:", err);
+                    setIsVerifiedAlumni(false);
+                }); 
+               
+        }
+    }, [isAlumnus, currentUserId]);
 
     const openModal = (job) => {
         setSelectedJob(job);
@@ -52,7 +72,18 @@ const Careers = () => {
             career.location.toLowerCase().includes(searchQuery.toLowerCase())
         );
         setFilteredJob(filteredCareer);
-    }, [searchQuery, jobs]);
+    }, [searchQuery, jobs]); 
+
+     if (isAlumnus && (isVerifiedAlumni === false)) {
+            return (
+                <>
+                    <ToastContainer />
+                    <div className="container py-5 text-center">
+                        <h4>You are not verified to post a job.</h4>
+                    </div>
+                </>
+            );
+        }else{
 
 
     return (
@@ -148,7 +179,8 @@ const Careers = () => {
                 selectedJob && <ViewJobs job={selectedJob} closeModal={closeModal} />
             )}
         </>
-    )
+    ) 
+}
 }
 
 export default Careers

@@ -30,7 +30,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import avatarImage from "../assets/uploads/gallery/avtar.png";
 import crossIcon from '../assets/cross_icon.png';
 import checkTick from '../assets/check_tick.png';
-import myChatIcon from '../assets/mychat.png';
+import myChatIcon from '../assets/mychat.png'; 
+
 
 import { baseUrl } from '../utils/globalurl';
 
@@ -43,7 +44,8 @@ const MyNetwork = () => {
   const [chatMessages, setChatMessages] = useState([]);
   const [unreadCounts, setUnreadCounts] = useState({});
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
-  const [selectedMessage, setSelectedMessage] = useState(null);
+  const [selectedMessage, setSelectedMessage] = useState(null); 
+   
   
   // Edit message state
   const [isEditing, setIsEditing] = useState(false);
@@ -103,7 +105,7 @@ const MyNetwork = () => {
         params: { receiver_id: userId }
       });
       setInvitations(res.data.requests || []); 
-      console.log(res.data.requests);
+     // console.log(res.data.requests);
     } catch (error) {
       console.error("Error fetching pending invitations:", error);
     }
@@ -114,8 +116,9 @@ const MyNetwork = () => {
       const res = await axios.get(`${baseUrl}auth/connection`, {
         params: { user_id: userId }
       }); 
+      
+      setAcceptedConnections(res.data.connections || []);  
       console.log(res.data.connections);
-      setAcceptedConnections(res.data.connections || []); 
     } catch (error) {
       console.error("Error fetching accepted connections:", error);
     }
@@ -523,7 +526,11 @@ const MyNetwork = () => {
   src={
     invite.avatar
       ? `${baseUrl}${invite.avatar.replace(/\\/g, '/')}`
-      : avatarImage
+      :invite.useravatar ?`${baseUrl}${invite.useravatar.replace(/\\/g, '/')}`:avatarImage
+      
+      
+      
+      
   }
   alt="User"
   sx={{ width: 50, height: 50, mr: 2 }}
@@ -533,7 +540,7 @@ const MyNetwork = () => {
                     {invite.sender_name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Course: {invite.course}
+                    Course: {invite?.course || invite.usercourse}
                   </Typography>
                 </Box>
               </Box>
@@ -596,7 +603,7 @@ const MyNetwork = () => {
                       src={
                         connection.avatar
                           ? `${baseUrl}${connection.avatar.replace(/\\/g, '/')}`
-                          : avatarImage
+                          :connection.useravatar ?`${baseUrl}${connection.useravatar.replace(/\\/g, '/')}`:avatarImage 
                       }
                     alt={connection.name}
                     sx={{ width: 80, height: 80 }}
@@ -608,11 +615,22 @@ const MyNetwork = () => {
                   </Typography>
 
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 1 }}>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Course:</strong> {connection.course}  <br />
-                      <strong>Currently Working:</strong> {connection.connected_to} <br />
-                      <strong>Batch:</strong> {connection.batch}
+                  <Typography variant="body2" color="text.secondary">
+                      <strong>Course:</strong> {connection?.course || connection.usercourse} <br />
+                      {connection.alumnus_id ? (
+                        <> 
+                            <strong>Currently Working:</strong> {connection.connected_to}
+                          
+                        </>
+                      ) : (
+                        <>
+                          <strong>Hostel Name:</strong> {connection.hostel} hostel student
+                        </>
+                      )} <br />
+                      <strong>Batch:</strong> {connection?.batch || connection.userbatch}
                     </Typography>
+
+
                   </Box>
 
                   <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
