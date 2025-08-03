@@ -27,7 +27,7 @@ const AdminEvents = () => {
   const handleSendEmail = (event) => {
     axios.post(`${baseUrl}auth/events/send-email`, { eventId: event.id })
       .then((res) => { 
-        console.log(res.data);
+       // console.log(res.data);
         toast.success("Emails sent successfully!");
       })
       .catch((err) => {

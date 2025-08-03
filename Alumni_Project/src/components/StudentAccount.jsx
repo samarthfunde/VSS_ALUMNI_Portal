@@ -79,7 +79,7 @@ const genderOptions = [
 
         setAcc(userData);
         setCourses(coursesRes.data); 
-        console.log(coursesRes.data);
+      //  console.log(coursesRes.data);
       } catch (error) {
         console.error('Error fetching data:', error);
       }

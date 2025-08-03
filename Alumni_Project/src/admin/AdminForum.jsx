@@ -17,7 +17,7 @@ const AdminForum = () => {
   useEffect(() => {
     axios.get(`${baseUrl}auth/forums`)
       .then((res) => {
-        console.log(res.data)
+       // console.log(res.data)
         setForum(res.data);
       })
       .catch((err) => console.log(err));

@@ -31,12 +31,12 @@ import avatarImage from "../assets/uploads/gallery/avtar.png";
 import crossIcon from '../assets/cross_icon.png';
 import checkTick from '../assets/check_tick.png';
 import myChatIcon from '../assets/mychat.png'; 
-
+import { io } from "socket.io-client";
 
 import { baseUrl } from '../utils/globalurl';
 
 const MyNetwork = () => {
-  const [invitations, setInvitations] = useState([]);
+ const [invitations, setInvitations] = useState([]);
   const [acceptedConnections, setAcceptedConnections] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -46,7 +46,6 @@ const MyNetwork = () => {
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
   const [selectedMessage, setSelectedMessage] = useState(null); 
    
-  
   // Edit message state
   const [isEditing, setIsEditing] = useState(false);
   const [editMessageId, setEditMessageId] = useState(null);
@@ -71,7 +70,61 @@ const MyNetwork = () => {
   });
   
   const messagesEndRef = useRef(null);
+  const socketRef = useRef(null);
   const userId = localStorage.getItem("user_id");
+
+  // Initialize socket connection
+  useEffect(() => {
+    // Create socket connection
+    socketRef.current = io(baseUrl, {
+      withCredentials: true,
+    });
+
+    // Join user's room for receiving messages
+    socketRef.current.emit("join", userId);
+
+    // Handle incoming messages
+    socketRef.current.on("receive_message", (newMessage) => {
+      // Add new message to chat if it's from the currently selected user
+      if (selectedUser && String(newMessage.sender_id) === String(selectedUser.user_id)) {
+        setChatMessages(prevMessages => [...prevMessages, newMessage]);
+        // Mark as read immediately since chat is open
+        markMessagesAsRead(newMessage.sender_id);
+      } else {
+        // Update unread counts for this sender
+        setUnreadCounts(prev => ({
+          ...prev,
+          [newMessage.sender_id]: (prev[newMessage.sender_id] || 0) + 1
+        }));
+      }
+    });
+
+    // Handle message deletion
+    socketRef.current.on("delete_message", ({ message_id }) => {
+      setDeletedMessages(prev => ({
+        ...prev,
+        forEveryone: [...prev.forEveryone, message_id]
+      }));
+    });
+
+    // Handle message edits
+    socketRef.current.on("edit_message", ({ message_id, message_text }) => {
+      setChatMessages(prevMessages => 
+        prevMessages.map(msg => 
+          msg.id === message_id 
+            ? { ...msg, message_text, is_edited: 1 } 
+            : msg
+        )
+      );
+    });
+
+    // Clean up on unmount
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    };
+  }, [baseUrl, userId, selectedUser]);
 
   useEffect(() => {
     fetchPendingRequests();
@@ -105,7 +158,6 @@ const MyNetwork = () => {
         params: { receiver_id: userId }
       });
       setInvitations(res.data.requests || []); 
-     // console.log(res.data.requests);
     } catch (error) {
       console.error("Error fetching pending invitations:", error);
     }
@@ -118,7 +170,7 @@ const MyNetwork = () => {
       }); 
       
       setAcceptedConnections(res.data.connections || []);  
-      console.log(res.data.connections);
+     // console.log(res.data.connections);
     } catch (error) {
       console.error("Error fetching accepted connections:", error);
     }
@@ -290,7 +342,7 @@ const MyNetwork = () => {
     }
   };
 
-  // Message options menu handlers - FIXED TO USE POSITION INSTEAD OF ANCHOR
+  // Message options menu handlers
   const handleOpenMessageMenu = (event, message) => {
     // Allow opening menu for any message sent by the current user
     if (String(message.sender_id) === String(userId)) {
@@ -338,7 +390,7 @@ const MyNetwork = () => {
       setChatMessages(prevMessages => 
         prevMessages.map(msg => 
           msg.id === editMessageId 
-            ? { ...msg, message_text: message, edited: true } 
+            ? { ...msg, message_text: message, is_edited: 1 } 
             : msg
         )
       );
@@ -385,12 +437,17 @@ const MyNetwork = () => {
         delete_for: 'me'
       });
   
-      // DO NOT remove message from UI, just mark it as deleted for current user
+      // Update local deletedMessages state
       setDeletedMessages(prev => ({
         ...prev,
         forMe: [...prev.forMe, selectedMessage.id]
       }));
   
+      // Filter out deleted message from UI
+      setChatMessages(prev => 
+        prev.filter(msg => msg.id !== selectedMessage.id)
+      );
+      
       setSnackbar({
         open: true,
         message: "Message deleted for you",
@@ -448,6 +505,11 @@ const MyNetwork = () => {
         forEveryone: [...prev.forEveryone, selectedMessage.id]
       }));
       
+      // Remove the message from the chat interface
+      setChatMessages(prev => 
+        prev.filter(msg => msg.id !== selectedMessage.id)
+      );
+      
       setSnackbar({
         open: true,
         message: "Message deleted for everyone",
@@ -472,6 +534,13 @@ const MyNetwork = () => {
       open: false
     });
   };
+
+  // Determine if a message is deleted
+  const isMessageDeleted = (messageId) => {
+    return deletedMessages.forMe.includes(messageId) || 
+           deletedMessages.forEveryone.includes(messageId);
+  };
+
 
   return (
     <>

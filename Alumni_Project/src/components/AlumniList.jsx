@@ -59,7 +59,7 @@ const AlumniList = () => {
                 res.data.connections.forEach(conn => {
                     statuses[conn.userId] = conn.status;
                 }); 
-                console.log(statuses);
+               // console.log(statuses);
                 setConnectionStatuses(statuses);
             })
             .catch((err) => {
@@ -166,14 +166,18 @@ const AlumniList = () => {
         }
     };
       if (isAlumnus && (isVerifiedAlumni === false)) {
-        return (
-            <>
-                <ToastContainer />
-                <div className="container py-5 text-center">
-                    <h4>You are not verified to view the alumni list.</h4>
-                </div>
-            </>
-        );
+        
+return (
+    <>
+        <ToastContainer />
+        {/* Improved container with proper vertical centering */}
+        <div className="d-flex justify-content-center align-items-center" style={{ minHeight: "80vh" }}>
+            <div className="text-center p-4 bg-light shadow-sm rounded">
+                <h4>You are not verified to view the alumni list.</h4>
+            </div>
+        </div>
+    </>
+);
     }else{
 
     return (

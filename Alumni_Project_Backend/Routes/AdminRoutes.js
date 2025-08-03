@@ -3,25 +3,22 @@ import con from "../utils/db.js";
 import jwt from "jsonwebtoken";
 import multer from "multer";
 import path from "path";
-// import bcrypt from "bcrypt"; 
-import bcrypt from 'bcryptjs';   
+import bcrypt from "bcryptjs";
 import { check, validationResult } from 'express-validator'; 
-
-
-import sendEmail from "../utils/mailer1.js";   
+import sendEmail from "../utils/mailer1.js";
 import sendMailToAlumni from "../utils/maileralumni.js";
+import { getSocketIO } from "../utils/socket.js"; // Import io instance
 
 const router = express.Router();
 
 const queryAsync = (sql, values) => {
-    return new Promise((resolve, reject) => {
-      con.query(sql, values, (err, results) => {
-        if (err) reject(err);
-        else resolve(results);
-      });
+  return new Promise((resolve, reject) => {
+    con.query(sql, values, (err, results) => {
+      if (err) reject(err);
+      else resolve(results);
     });
-  };
-  
+  });
+};
 
 
 const avatarStorage = multer.diskStorage({
@@ -1147,122 +1144,119 @@ router.post('/connection/respond', (req, res) => {
   }); 
   // POST: Send message
 router.post('/messages/send', async (req, res) => {
-    const { sender_id, receiver_id, message_text } = req.body;
-    if (!sender_id || !receiver_id || !message_text) {
-      return res.status(400).json({ error: 'Missing fields' });
-    }
-  
-    const sql = `INSERT INTO messages (sender_id, receiver_id, message_text) VALUES (?, ?, ?)`;
-    con.query(sql, [sender_id, receiver_id, message_text], (err, result) => {
-      if (err) {
-        console.error("Error sending message:", err);
-        return res.status(500).json({ error: 'Database error' });
-      }
-      res.json({ message: 'Message sent successfully', messageId: result.insertId });
-    });
-  });
+  const { sender_id, receiver_id, message_text } = req.body;
+  if (!sender_id || !receiver_id || !message_text) {
+    return res.status(400).json({ error: 'Missing fields' });
+  }
 
-  // GET: Get all messages between two users
-  router.get('/messages', async (req, res) => {
-    const { sender_id, receiver_id } = req.query;
-  
-    if (!sender_id || !receiver_id) {
-      return res.status(400).json({ error: 'Missing query parameters' });
+  const sql = `INSERT INTO messages (sender_id, receiver_id, message_text) VALUES (?, ?, ?)`;
+  con.query(sql, [sender_id, receiver_id, message_text], (err, result) => {
+    if (err) {
+      console.error("Error sending message:", err);
+      return res.status(500).json({ error: 'Database error' });
     }
-  
-    const sql = `
-      SELECT 
-        id,
-        sender_id,
-        receiver_id,
-        message_text,
-        created_at,
-        read_status,
-        deleted_for_sender,
-        deleted_for_receiver,
-        is_edited
+
+    const message = {
+      id: result.insertId,
+      sender_id,
+      receiver_id,
+      message_text,
+      created_at: new Date(),
+    };
+
+    // Emit real-time event
+    const io = getSocketIO();
+    if (io) {
+      io.to(receiver_id.toString()).emit("receive_message", message);
+    }
+
+    res.json({ message: 'Message sent successfully', messageId: result.insertId });
+  });
+});
+
+ router.get('/messages', async (req, res) => {
+  const { sender_id, receiver_id } = req.query;
+
+  if (!sender_id || !receiver_id) {
+    return res.status(400).json({ error: 'Missing query parameters' });
+  }
+
+  const sql = `
+    SELECT 
+      id, sender_id, receiver_id, message_text, created_at, 
+      read_status, deleted_for_sender, deleted_for_receiver, is_edited
+    FROM messages 
+    WHERE 
+      (sender_id = ? AND receiver_id = ?)
+      OR 
+      (sender_id = ? AND receiver_id = ?)
+    ORDER BY created_at ASC
+  `;
+
+  con.query(sql, [sender_id, receiver_id, receiver_id, sender_id], (err, results) => {
+    if (err) {
+      console.error("Error fetching messages:", err);
+      return res.status(500).json({ error: 'Database error' });
+    }
+    res.json({ messages: results });
+  });
+});
+router.get('/messages/unread/count', async (req, res) => {
+  try {
+    const { receiver_id } = req.query;
+
+    const query = `
+      SELECT sender_id, COUNT(*) as count 
       FROM messages 
-      WHERE 
-        (sender_id = ? AND receiver_id = ?)
-        OR 
-        (sender_id = ? AND receiver_id = ?)
-      ORDER BY created_at ASC
+      WHERE receiver_id = ? AND read_status = 'unread' 
+      GROUP BY sender_id
     `;
-  
-    con.query(sql, [sender_id, receiver_id, receiver_id, sender_id], (err, results) => {
-      if (err) {
-        console.error("Error fetching messages:", err);
-        return res.status(500).json({ error: 'Database error' });
-      }
-      res.json({ messages: results });
-    });
-  });
-  
-  
-  router.get('/messages/unread/count', async (req, res) => {
-    try {
-      const { receiver_id } = req.query;
-      
-      // SQL query to count unread messages grouped by sender
-      const query = `
-        SELECT sender_id, COUNT(*) as count 
-        FROM messages 
-        WHERE receiver_id = ? AND read_status = 'unread' 
-        GROUP BY sender_id
-      `;
-      
-      con.query(query, [receiver_id], (err, results) => {
-        if (err) {
-          console.error("Database error:", err);
-          return res.status(500).json({ error: "Database error" });
-        }
-        
-        res.json({ counts: results });
-      });
-    } catch (error) {
-      console.error("Server error:", error);
-      res.status(500).json({ error: "Server error" });
-    }
-  });
-  
-  // 2. Mark messages as read
-  // PUT /auth/messages/read
-  router.put('/messages/read', async (req, res) => {
-    try {
-      const { sender_id, receiver_id } = req.body;
-      
-      // SQL query to update read status
-      const query = `
-        UPDATE messages 
-        SET read_status = 'read' 
-        WHERE sender_id = ? AND receiver_id = ? AND read_status = 'unread'
-      `;
-      
-      con.query(query, [sender_id, receiver_id], (err, results) => {
-        if (err) {
-          console.error("Database error:", err);
-          return res.status(500).json({ error: "Database error" });
-        }
-        
-        res.json({ 
-          success: true, 
-          message: "Messages marked as read",
-          updated: results.affectedRows 
-        });
-      });
-    } catch (error) {
-      console.error("Server error:", error);
-      res.status(500).json({ error: "Server error" });
-    }
-  });
-  
-  
 
-  router.post('/messages/delete', async (req, res) => {
+    con.query(query, [receiver_id], (err, results) => {
+      if (err) {
+        console.error("Database error:", err);
+        return res.status(500).json({ error: "Database error" });
+      }
+
+      res.json({ counts: results });
+    });
+  } catch (error) {
+    console.error("Server error:", error);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.put('/messages/read', async (req, res) => {
+  try {
+    const { sender_id, receiver_id } = req.body;
+
+    const query = `
+      UPDATE messages 
+      SET read_status = 'read' 
+      WHERE sender_id = ? AND receiver_id = ? AND read_status = 'unread'
+    `;
+
+    con.query(query, [sender_id, receiver_id], (err, results) => {
+      if (err) {
+        console.error("Database error:", err);
+        return res.status(500).json({ error: "Database error" });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Messages marked as read",
+        updated: results.affectedRows 
+      });
+    });
+  } catch (error) {
+    console.error("Server error:", error);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+  
+ router.post('/messages/delete', async (req, res) => {
   const { message_id, user_id, delete_for, is_edited } = req.body;
   const userIdInt = parseInt(user_id);
-  
-  console.log('Delete message request:', req.body);
 
   if (!message_id || !user_id || !delete_for || isNaN(userIdInt)) {
     return res.status(400).json({ error: 'Missing or invalid required fields' });
@@ -1276,14 +1270,13 @@ router.post('/messages/send', async (req, res) => {
     }
 
     const message = rows[0];
+    const io = getSocketIO();
 
     if (delete_for === 'me') {
       if (message.sender_id === userIdInt) {
-        // Mark message as deleted for the sender (do not delete the row)
         await con.promise().query('UPDATE messages SET deleted_for_sender = 1 WHERE id = ?', [message_id]);
         return res.status(200).json({ message: 'Message deleted for sender' });
       } else if (message.receiver_id === userIdInt) {
-        // Mark message as deleted for the receiver (do not delete the row)
         await con.promise().query('UPDATE messages SET deleted_for_receiver = 1 WHERE id = ?', [message_id]);
         return res.status(200).json({ message: 'Message deleted for receiver' });
       } else {
@@ -1296,13 +1289,17 @@ router.post('/messages/send', async (req, res) => {
         return res.status(403).json({ error: 'Only sender can delete message for everyone' });
       }
 
-      // Mark message as deleted for both sender and receiver (do not delete the row)
       await con.promise().query('UPDATE messages SET deleted_for_sender = 1, deleted_for_receiver = 1 WHERE id = ?', [message_id]);
+
+      // Emit delete event to receiver
+      if (io) {
+        io.to(message.receiver_id.toString()).emit("delete_message", { message_id });
+      }
+
       return res.status(200).json({ message: 'Message deleted for everyone' });
     }
 
     if (is_edited === true) {
-      // Mark message as edited (do not delete the row)
       await con.promise().query('UPDATE messages SET is_edited = 1 WHERE id = ?', [message_id]);
       return res.status(200).json({ message: 'Message marked as edited' });
     }
@@ -1315,31 +1312,37 @@ router.post('/messages/send', async (req, res) => {
   }
 });
 
+
   // Edit message endpoint
   router.put('/messages/edit', async (req, res) => {
-    const { message_id, message_text } = req.body;
-  
-    if (!message_id || !message_text) {
-      return res.status(400).json({ success: false, message: 'Missing message_id or message_text' });
-    }
-  
-    try {
-      const result = await queryAsync(
-        'UPDATE messages SET message_text = ?, is_edited = 1 WHERE id = ?',
-        [message_text, message_id]
-      );
-  
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ success: false, message: 'Message not found or already deleted' });
-      }
-  
-      res.json({ success: true, message: 'Message updated successfully' });
-    } catch (err) {
-      console.error('Error updating message:', err);
-      res.status(500).json({ success: false, message: 'Database error' });
-    }
-  }); 
+  const { message_id, message_text } = req.body;
 
+  if (!message_id || !message_text) {
+    return res.status(400).json({ success: false, message: 'Missing message_id or message_text' });
+  }
+
+  try {
+    const result = await queryAsync(
+      'UPDATE messages SET message_text = ?, is_edited = 1 WHERE id = ?',
+      [message_text, message_id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'Message not found or already deleted' });
+    }
+
+    // Emit edit event
+    const io = getSocketIO();
+    if (io) {
+      io.emit("edit_message", { message_id, message_text });
+    }
+
+    res.json({ success: true, message: 'Message updated successfully' });
+  } catch (err) {
+    console.error('Error updating message:', err);
+    res.status(500).json({ success: false, message: 'Database error' });
+  }
+});
   router.post('/events/send-email', async (req, res) => {
     const { eventId } = req.body;
   

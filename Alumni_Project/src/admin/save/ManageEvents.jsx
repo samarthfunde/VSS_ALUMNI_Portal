@@ -41,7 +41,7 @@ const ManageEvents = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log(eventData);
+       // console.log(eventData);
         try {
             if (eventData.id != "") {
 

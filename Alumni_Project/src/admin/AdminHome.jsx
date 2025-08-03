@@ -36,7 +36,7 @@ const AdminHome = () => {
   useEffect(() => {
     axios.get(`${baseUrl}auth/counts`)
       .then((res) => {
-        console.log("Counts data:", res.data);
+       // console.log("Counts data:", res.data);
         setCounts(res.data);
       })
       .catch((err) => {

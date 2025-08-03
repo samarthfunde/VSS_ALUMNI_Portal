@@ -8,8 +8,9 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon index.js"
+    "dev":"nodemon Alumni_Project_Backend/index.js",
+    "build":"npm install && npm install --prefix Alumni_Project && npm run build --prefix Alumni_Project",
+    "start": "nodemon Alumni_Project_Backend/index.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -25,6 +26,7 @@
     "mysql2": "^3.9.7",
     "nodemailer": "^6.10.1",
     "nodemon": "^3.0.3",
-    "path": "^0.12.7"
+    "path": "^0.12.7",
+    "socket.io": "^4.8.1"
   }
 }

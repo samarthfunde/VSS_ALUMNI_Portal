@@ -28,7 +28,7 @@ const ManageJobs = ({ setHandleAdd }) => {
   useEffect(() => {
     if (location.state && location.state.action === 'edit') {
       setFormData(location.state.data,);
-      console.log(location);
+     // console.log(location);
     }
   }, [location.state]);
 
@@ -39,7 +39,7 @@ const ManageJobs = ({ setHandleAdd }) => {
     if (location.pathname.startsWith("/dashboard")) {
       navigate("/dashboard/jobs");
     } else {
-      console.log("back btn")
+    //  console.log("back btn")
       setHandleAdd(false);
     }
   };

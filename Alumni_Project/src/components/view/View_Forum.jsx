@@ -26,7 +26,7 @@ const ViewTopic = () => {
             axios.post(`${baseUrl}auth/topiccomments`, { topic_id: topic.id })
                 .then(response => {
                     setComments(response.data);
-                    console.log(comments);
+                  //  console.log(comments);
                 })
                 .catch(err => console.log(err));
         }
@@ -81,7 +81,7 @@ const ViewTopic = () => {
                 topic_id: topic.id
             });
             toast.success("Comment Added Successfully");
-            console.log(response.data.insertId);
+           // console.log(response.data.insertId);
             const newCom = { id: response.data.insertId, comment: newComment, name: username, user_id: userid, topic_id: topic.id };
             setComments([...comments, newCom]);
             setNewComment('');

@@ -8,7 +8,7 @@ const Gallery = () => {
     useEffect(() => {
         axios.get(`${baseUrl}auth/gallery`)
             .then((res) => {
-                console.log(res.data);
+             //   console.log(res.data);
                 setGallery(res.data);
             })
             .catch((err) => console.log(err));

@@ -56,7 +56,7 @@ const AdminCourses = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(name);
+    //console.log(name);
     try {
       if (name.id) {
         // If id exists, it's an update operation

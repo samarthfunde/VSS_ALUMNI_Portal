@@ -26,7 +26,7 @@ const AdminJobs = () => {
     useEffect(() => {
         axios.get(`${baseUrl}auth/jobs`)
             .then((res) => {
-                console.log(res.data);
+              //  console.log(res.data);
                 setJobs(res.data);
             })
             .catch((err) => console.log(err));

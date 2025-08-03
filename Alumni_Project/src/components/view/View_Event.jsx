@@ -64,7 +64,7 @@ const ViewEvent = () => {
     return new Date(timestamp).toLocaleDateString('en-US', options);
   };
 
-  console.log(isLoggedIn);
+ // console.log(isLoggedIn);
 
   return (
     <>

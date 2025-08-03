@@ -50,7 +50,7 @@ const Careers = () => {
     useEffect(() => {
         axios.get(`${baseUrl}auth/jobs`)
             .then((res) => {
-                console.log(res.data);
+               // console.log(res.data);
                 setJobs(res.data);
             })
             .catch((err) => console.log(err));
@@ -75,14 +75,18 @@ const Careers = () => {
     }, [searchQuery, jobs]); 
 
      if (isAlumnus && (isVerifiedAlumni === false)) {
-            return (
-                <>
-                    <ToastContainer />
-                    <div className="container py-5 text-center">
-                        <h4>You are not verified to post a job.</h4>
-                    </div>
-                </>
-            );
+        
+return (
+    <>
+        <ToastContainer />
+        {/* Improved container with proper vertical centering */}
+        <div className="d-flex justify-content-center align-items-center" style={{ minHeight: "80vh" }}>
+            <div className="text-center p-4 bg-light shadow-sm rounded">
+                <h4>You are not verified to Post a Job.</h4>
+            </div>
+        </div>
+    </>
+);
         }else{
 
 

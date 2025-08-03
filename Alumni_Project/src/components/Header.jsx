@@ -23,7 +23,7 @@ const Header = () => {
 
     const toggleMenu = () => {
         setIsMenuOpen(!isMenuOpen);
-        console.log(isMenuOpen);
+      //  console.log(isMenuOpen);
     };
 
     const isActive = (path) => {
