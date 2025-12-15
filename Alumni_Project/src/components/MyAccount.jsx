@@ -6,6 +6,8 @@ import { baseUrl } from '../utils/globalurl';
 import { FaStar } from 'react-icons/fa';
 import 'react-toastify/dist/ReactToastify.css';
 
+
+
 // Import all state data
 import AndamanData from '../By States/Andaman & Nicobar Islands.json';
 import AndhraPradeshData from '../By States/Andhra Pradesh.json';
@@ -134,6 +136,20 @@ const MyAccount = () => {
     ...Object.keys(stateDataMap).map(state => ({ value: state, label: state }))
   ]; 
   
+
+  const hostelOptions = [
+  { value: 'Haribhau Phatak', label: 'Haribhau Phatak' },
+  { value: 'Lajpatray Hostel', label: 'Lajpatray Hostel' },
+  { value: 'PD Karkhanis', label: 'PD Karkhanis' },
+  { value: 'Apte Hostel', label: 'Apte Hostel' },
+  { value: 'Sumitra Sadan', label: 'Sumitra Sadan' },
+  { value: 'Wing A Hostel', label: 'Wing A Hostel' },
+  { value: 'Wing B Hostel', label: 'Wing B Hostel' },
+  { value: 'Other', label: 'Other' }
+];
+
+const [selectedHostel, setSelectedHostel] = useState(null);
+
   
 
   
@@ -805,20 +821,43 @@ const MyAccount = () => {
                   </div>
                 </div>
 
-                <div className="form-group row mb-3">
-                  <label htmlFor="hostel" className="col-sm-3 col-md-2 col-form-label">Hostel</label>
-                  <div className="col-sm-9 col-md-10">
-                    <input 
-                      onChange={handleChange} 
-                      type="text" 
-                      className="form-control" 
-                      name="hostel" 
-                      id="hostel"
-                      placeholder="Enter hostel information"
-                      value={acc.hostel || ""} 
-                    />
-                  </div>
-                </div>
+              {/* Hostel */}
+<div className="form-group row mb-3">
+  <label className="col-sm-3 col-md-2 col-form-label">Hostel</label>
+  <div className="col-sm-9 col-md-10">
+    <Select
+      options={hostelOptions}
+      value={
+        hostelOptions.find(opt => opt.value === acc.hostel_name) ||
+        selectedHostel
+      }
+      onChange={(opt) => {
+        setSelectedHostel(opt);
+        if (opt.value !== "Other") {
+          setAcc({ ...acc, hostel_name: opt.value });
+        } else {
+          setAcc({ ...acc, hostel_name: "" });
+        }
+      }}
+      isSearchable
+      placeholder="Select Hostel"
+      styles={customSelectStyles}
+    />
+
+    {selectedHostel?.value === "Other" && (
+      <input
+        type="text"
+        className="form-control mt-2"
+        placeholder="Enter your hostel name"
+        value={acc.hostel_name || ""}
+        onChange={handleChange}
+        name="hostel_name"
+      />
+    )}
+  </div>
+</div>
+
+
 
                 <div className="form-group row mb-3">
                   <label htmlFor="year_of_joining_vss" className="col-sm-3 col-md-2 col-form-label">Year of Joining VSS</label>

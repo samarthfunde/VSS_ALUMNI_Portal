@@ -343,12 +343,17 @@ const Home = () => {
             </header>
 
             <ImageSlide />
-
+<br/>
+<br/>
+<br/>
             <section className={`page-section bg-${theme}`} id="alumni-benefits">
                 <div className="container">
-                    <div className="text-center mb-5">
-                        <h2 className="section-heading text-uppercase">Alumni Benefits</h2>
-                        <h3 className="text-muted">As a member of the VSS alumni network, enjoy a variety of exclusive services and benefits.</h3>
+                   <div className="text-center mb-5 pt-[100px">
+                        
+                        <h5 className="section-heading text-uppercase">Alumni Benefits</h5>
+                         <hr className="divider my-6"/>
+                        <br/>
+                        <h6 className="text-muted">As a member of the VSS alumni network, enjoy a variety of exclusive services and benefits.</h6>
                     </div>
                     <div className="row">
                         {[

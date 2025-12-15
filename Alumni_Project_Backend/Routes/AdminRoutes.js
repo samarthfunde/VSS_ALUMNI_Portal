@@ -1034,50 +1034,89 @@ router.post('/connection/send', (req, res) => {
  
 
 
-  //connection accept 
+//   //connection accept 
 
-  // GET all pending connection requests for a receiver 
-  //lot more work to do 
-  router.get('/connection/requests', (req, res) => {
-    const receiver_id = req.query.receiver_id;
+//   // GET all pending connection requests for a receiver 
+//   //lot more work to do 
+//   router.get('/connection/requests', (req, res) => {
+//     const receiver_id = req.query.receiver_id;
   
-    if (!receiver_id) {
-      return res.status(400).json({ message: 'receiver_id is required' });
+//     if (!receiver_id) {
+//       return res.status(400).json({ message: 'receiver_id is required' });
+//     }
+  
+//     const query = 
+//      `SELECT 
+//     cr.id AS request_id,
+//     cr.sender_id,
+//     cr.receiver_id,
+//     cr.status,
+//     u.name AS sender_name,
+//     u.email AS sender_email,
+//     u.alumnus_id, 
+//     u.avatar AS useravatar,
+//     a.batch, 
+//     a.avatar, 
+//     c1.course AS usercourse,
+//     c.course AS course
+// FROM connections cr
+// JOIN users u ON cr.sender_id = u.id
+// LEFT JOIN alumnus_bio a ON u.alumnus_id = a.id
+// LEFT JOIN Courses c ON c.id = a.course_id
+// LEFT JOIN Courses c1 ON c1.id = u.course_id
+// WHERE cr.receiver_id = '52' AND cr.status = 'pending';
+
+// `
+//     ;
+  
+//     con.query(query, [receiver_id], (err, results) => {
+//       if (err) {
+//         console.error('Error fetching pending requests:', err);
+//         return res.status(500).json({ message: 'Database error while fetching requests' });
+//       }
+  
+//       res.status(200).json({ requests: results });
+//     });
+//   }); 
+
+router.get('/connection/requests', (req, res) => {
+  const { receiver_id } = req.query;
+
+  if (!receiver_id) {
+    return res.status(400).json({ message: 'receiver_id is required' });
+  }
+
+  const query = `
+    SELECT 
+      cr.id AS request_id,
+      cr.sender_id,
+      cr.receiver_id,
+      cr.status,
+      u.name AS sender_name,
+      u.email AS sender_email,
+      u.alumnus_id, 
+      u.avatar AS useravatar,
+      a.batch, 
+      a.avatar, 
+      c1.course AS usercourse,
+      c.course AS course
+    FROM connections cr
+    JOIN users u ON cr.sender_id = u.id
+    LEFT JOIN alumnus_bio a ON u.alumnus_id = a.id
+    LEFT JOIN Courses c ON c.id = a.course_id
+    LEFT JOIN Courses c1 ON c1.id = u.course_id
+    WHERE cr.receiver_id = ? AND cr.status = 'pending'
+  `;
+
+  con.query(query, [receiver_id], (err, results) => {
+    if (err) {
+      console.error('Error fetching pending requests:', err);
+      return res.status(500).json({ message: 'Database error while fetching requests' });
     }
-  
-    const query = 
-     `SELECT 
-    cr.id AS request_id,
-    cr.sender_id,
-    cr.receiver_id,
-    cr.status,
-    u.name AS sender_name,
-    u.email AS sender_email,
-    u.alumnus_id, 
-    u.avatar AS useravatar,
-    a.batch, 
-    a.avatar, 
-    c1.course AS usercourse,
-    c.course AS course
-FROM connections cr
-JOIN users u ON cr.sender_id = u.id
-LEFT JOIN alumnus_bio a ON u.alumnus_id = a.id
-LEFT JOIN Courses c ON c.id = a.course_id
-LEFT JOIN Courses c1 ON c1.id = u.course_id
-WHERE cr.receiver_id = '52' AND cr.status = 'pending';
 
-`
-    ;
-  
-    con.query(query, [receiver_id], (err, results) => {
-      if (err) {
-        console.error('Error fetching pending requests:', err);
-        return res.status(500).json({ message: 'Database error while fetching requests' });
-      }
-  
-      res.status(200).json({ requests: results });
-    });
-  }); 
+    res.status(200).json({ requests: results });
+  });
+});
 
 router.post('/connection/respond', (req, res) => {
     const { sender_id, receiver_id, status } = req.body;

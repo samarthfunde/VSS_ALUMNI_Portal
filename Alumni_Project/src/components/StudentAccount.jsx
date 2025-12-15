@@ -8,6 +8,7 @@ import 'react-toastify/dist/ReactToastify.css';
 
 
 
+
 const StudentAccount = () => {  
 
 
@@ -37,6 +38,24 @@ const StudentAccount = () => {
       color: 'black',
     }),
   };
+
+
+// Define hostel options
+const hostelOptions = [
+  { value: "Haribhau Phatak", label: "Haribhau Phatak" },
+  { value: "Lajpatray Hostel", label: "Lajpatray Hostel" },
+  { value: "PD Karkhanis", label: "PD Karkhanis" },
+  { value: "Apte Hostel", label: "Apte Hostel" },
+  { value: "Sumitra Sadan", label: "Sumitra Sadan" },
+  { value: "Wing A Hostel", label: "Wing A Hostel" },
+  { value: "Wing B Hostel", label: "Wing B Hostel" },
+  { value: "Other", label: "Other" }
+];
+
+// Add these to your component state:
+const [selectedHostel, setSelectedHostel] = useState(null);
+
+
 
     
 const genderOptions = [
@@ -305,19 +324,44 @@ const handleSubmit = async (event) => {
                   </div>
                 </div>
 
-                {/* Hostel */}
-                <div className="form-group row mb-3">
-                  <label className="col-sm-3 col-md-2 col-form-label">Hostel</label>
-                  <div className="col-sm-9 col-md-10">
-                    <input
-                      onChange={handleChange}
-                      name="hostel_name"
-                      type="text"
-                      className="form-control"
-                      value={acc.hostel_name || ""}
-                    />
-                  </div>
-                </div>
+ {/* Hostel */}
+<div className="form-group row mb-3">
+  <label className="col-sm-3 col-md-2 col-form-label">Hostel</label>
+  <div className="col-sm-9 col-md-10">
+    <Select
+      options={hostelOptions}
+      value={
+        hostelOptions.find((opt) => opt.value === acc.hostel_name) ||
+        selectedHostel
+      }
+      onChange={(opt) => {
+        setSelectedHostel(opt);
+        if (opt.value !== "Other") {
+          setAcc({ ...acc, hostel_name: opt.value });
+        } else {
+          setAcc({ ...acc, hostel_name: "" }); // Clear for manual entry
+        }
+      }}
+      placeholder="Select Hostel"
+      isSearchable
+      styles={customSelectStyles} // ⭐️ Add this line
+    />
+
+    {/* Manual input appears if "Other" is selected */}
+    {selectedHostel?.value === "Other" && (
+      <input
+        type="text"
+        className="form-control mt-2"
+        placeholder="Enter your hostel name"
+        name="hostel_name"
+        value={acc.hostel_name}
+        onChange={handleChange}
+      />
+    )}
+  </div>
+</div>
+
+
 
                 {/* Year of Joining */}
                 <div className="form-group row mb-3">
@@ -325,6 +369,7 @@ const handleSubmit = async (event) => {
                   <div className="col-sm-9 col-md-10">
                     <input
                       onChange={handleChange}
+                      placeholder="Enter Year of Joining VSS"
                       name="year_of_joining_vss"
                       type="text"
                       className="form-control"
@@ -340,6 +385,7 @@ const handleSubmit = async (event) => {
                     <textarea
                       onChange={handleChange}
                       name="education_details"
+                      placeholder="Enter Your Education Details "
                       className="form-control"
                       rows="3"
                       value={acc.education_details || ""}

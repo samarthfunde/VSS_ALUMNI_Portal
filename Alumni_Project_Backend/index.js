@@ -54,6 +54,7 @@ app.get('*', (_,res) => {
 }); //* this is for outside urls
 
 const PORT = process.env.DB_PORT || 3000;
-server.listen(PORT, () => {
+//server.listen(PORT, () => {
+  server.listen(3000, () => {
   console.log(`Server running on port ${PORT}`);
 });
