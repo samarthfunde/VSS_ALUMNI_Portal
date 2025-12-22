@@ -10,7 +10,8 @@ A comprehensive alumni management platform for **Vidyarthi Sahayyak Samiti Hoste
 
 ## 📸 Application Preview
 
-![VSS Alumni Portal](./screenshots/homepage.png)
+<img width="1913" height="865" alt="Screenshot 2025-12-22 203830" src="https://github.com/user-attachments/assets/ce23d2cc-7ffe-4d3c-90f8-427188597ec5" />
+
 
 ---
 
@@ -209,8 +210,8 @@ server {
 
 This is a **group project** developed by:
 
-| Name | Role | GitHub |
-|------|------|--------|
+| Name | Role |
+|------|------|
 | **Samarth Funde** | Frontend Developer & Cloud & DevOps | 
 | **Dhananjay Nikam** | Backend Developer | 
 | **Yagnesh Chaudhari** | Frontend Developer |
